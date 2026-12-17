@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Студенты</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+    <header class="page-header">
+        <h1>Студенты</h1>
+        <a class="button primary" href="{{ url_for('add') }}">Добавить студента</a>
+    </header>
+
+    {% if saved %}
+        <p role="status">Студент добавлен.</p>
+    {% endif %}
+    {% if deleted is not none %}
+        <p role="status">Удалено записей: {{ deleted }}.</p>
+    {% endif %}
+
+    <form method="get" action="{{ url_for('index') }}">
+        <fieldset>
+            <legend>Поиск и сортировка</legend>
+            <div class="field-grid filters">
+                <div class="field">
+                    <label for="search_field">Поле поиска</label>
+                    <select id="search_field" name="search_field">
+                        <option value="">Все студенты</option>
+                        {% for name, label in fields.items() %}
+                            <option value="{{ name }}"{% if name == search_field %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="query">Значение</label>
+                    <input id="query" name="query" value="{{ query }}"
+                        {% if search_error %}aria-invalid="true" aria-describedby="search-error"{% endif %}>
+                </div>
+                <div class="field">
+                    <label for="sort_field">Сортировать по</label>
+                    <select id="sort_field" name="sort_field">
+                        <option value="">Порядок добавления</option>
+                        {% for name, label in fields.items() %}
+                            <option value="{{ name }}"{% if name == sort_field %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="direction">Направление</label>
+                    <select id="direction" name="direction">
+                        <option value="asc">По возрастанию</option>
+                        <option value="desc"{% if direction == "desc" %} selected{% endif %}>По убыванию</option>
+                    </select>
+                </div>
+            </div>
+            <div class="actions">
+                <button type="submit">Применить</button>
+                <a href="{{ url_for('index') }}">Сбросить</a>
+            </div>
+        </fieldset>
+    </form>
+
+    {% if search_error %}
+        <p id="search-error" role="alert">{{ search_error }}</p>
+    {% elif students %}
+        <form class="panel" method="post" action="{{ url_for('delete') }}">
+            <div class="table-toolbar">
+                <p>Показано записей: {{ students|length }}.</p>
+                <button type="submit">Удалить выбранных</button>
+            </div>
+            <div class="table-scroll" role="region" aria-label="Список студентов" tabindex="0">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Выбрать</th>
+                            <th scope="col">ФИО</th>
+                            <th scope="col"{% if sort_field == "university" %} aria-sort="{{ sort_order }}"{% endif %}>ВУЗ</th>
+                            <th scope="col"{% if sort_field == "course" %} aria-sort="{{ sort_order }}"{% endif %}>Курс</th>
+                            <th scope="col"{% if sort_field == "student_group" %} aria-sort="{{ sort_order }}"{% endif %}>Группа</th>
+                            <th scope="col"{% if sort_field == "average_grade" %} aria-sort="{{ sort_order }}"{% endif %}>Средний балл</th>
+                            <th scope="col">Анкета</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                            <tr>
+                                <td>
+                                    <label class="selection">
+                                        <input type="checkbox" name="student_id" value="{{ student.id }}" aria-label="Выбрать {{ student.full_name }}">
+                                    </label>
+                                </td>
+                                <th scope="row">{{ student.full_name }}</th>
+                                <td>{{ student.university }}</td>
+                                <td>{{ student.course }}</td>
+                                <td>{{ student.student_group }}</td>
+                                <td>{{ student.average_grade }}</td>
+                                <td>
+                                    <details>
+                                        <summary aria-label="Открыть анкету — {{ student.full_name }}">Открыть анкету</summary>
+                                        <h2>Личные данные</h2>
+                                        <dl>
+                                            <dt>Фамилия</dt>
+                                            <dd>{{ student.last_name }}</dd>
+                                            <dt>Имя</dt>
+                                            <dd>{{ student.first_name }}</dd>
+                                            <dt>Отчество</dt>
+                                            <dd>{{ student.patronymic or "—" }}</dd>
+                                            <dt>Пол</dt>
+                                            <dd>{{ student.gender }}</dd>
+                                            <dt>Национальность</dt>
+                                            <dd>{{ student.nationality }}</dd>
+                                            <dt>Рост, см</dt>
+                                            <dd>{{ student.height }}</dd>
+                                            <dt>Вес, кг</dt>
+                                            <dd>{{ student.weight }}</dd>
+                                            <dt>Дата рождения</dt>
+                                            <dd>{{ student.birth_date }}</dd>
+                                            <dt>Номер телефона</dt>
+                                            <dd>{{ student.phone }}</dd>
+                                        </dl>
+                                        <h2>Домашний адрес</h2>
+                                        <dl>
+                                            <dt>Почтовый индекс</dt>
+                                            <dd>{{ student.postal_code }}</dd>
+                                            <dt>Страна</dt>
+                                            <dd>{{ student.country }}</dd>
+                                            <dt>Область</dt>
+                                            <dd>{{ student.region }}</dd>
+                                            <dt>Район</dt>
+                                            <dd>{{ student.district or "—" }}</dd>
+                                            <dt>Город</dt>
+                                            <dd>{{ student.city }}</dd>
+                                            <dt>Улица</dt>
+                                            <dd>{{ student.street }}</dd>
+                                            <dt>Дом</dt>
+                                            <dd>{{ student.house }}</dd>
+                                            <dt>Квартира</dt>
+                                            <dd>{{ student.apartment or "—" }}</dd>
+                                        </dl>
+                                        <h2>Учёба</h2>
+                                        <dl>
+                                            <dt>ВУЗ</dt>
+                                            <dd>{{ student.university }}</dd>
+                                            <dt>Курс</dt>
+                                            <dd>{{ student.course }}</dd>
+                                            <dt>Группа</dt>
+                                            <dd>{{ student.student_group }}</dd>
+                                            <dt>Средний балл</dt>
+                                            <dd>{{ student.average_grade }}</dd>
+                                            <dt>Специальность</dt>
+                                            <dd>{{ student.specialty }}</dd>
+                                        </dl>
+                                    </details>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    {% elif search_field in fields %}
+        <p class="panel empty">По заданному значению студенты не найдены.</p>
+    {% else %}
+        <p class="panel empty">Список пока пуст.</p>
+    {% endif %}
+</main>
+</body>
+</html>

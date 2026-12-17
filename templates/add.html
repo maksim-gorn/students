@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% if errors %}Ошибки в анкете — {% endif %}Добавление студента</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+    <header class="page-header">
+        <h1>Добавление студента</h1>
+        <a href="{{ url_for('index') }}">К списку студентов</a>
+    </header>
+
+    {% if saved %}
+        <p role="status">Студент добавлен. Можно заполнить форму для следующего.</p>
+    {% endif %}
+
+    <section class="error-summary" id="form-errors" aria-labelledby="form-errors-heading"
+        tabindex="-1" {% if not errors %}hidden{% endif %}>
+        <h2 id="form-errors-heading">Исправьте ошибки в анкете</h2>
+        <ul>
+            {% for name, message in errors.items() %}
+                <li><a href="#{{ name }}">{{ fields[name] }}: {{ message }}</a></li>
+            {% endfor %}
+        </ul>
+    </section>
+    <div class="visually-hidden" id="field-feedback" aria-live="polite" aria-atomic="true"></div>
+    <p>Поля обязательны, кроме отмеченных как необязательные.</p>
+
+    <form id="student-form" method="post" action="{{ url_for('add') }}">
+        <fieldset>
+            <legend>Личные данные</legend>
+            <div class="field-grid">
+                <div class="field">
+                    <label for="last_name">Фамилия</label>
+                    <input id="last_name" name="last_name" type="text" required autocomplete="family-name"
+                        pattern="{{ name_pattern }}" data-format-error="введите имя буквами. Можно использовать пробел, дефис, точку и апостроф"
+                        value="{{ values.get('last_name', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('last_name') else 'false' }}" aria-describedby="last_name_error">
+                    <span class="field-error" id="last_name_error">{{ errors.get('last_name', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="first_name">Имя</label>
+                    <input id="first_name" name="first_name" type="text" required autocomplete="given-name"
+                        pattern="{{ name_pattern }}" data-format-error="введите имя буквами. Можно использовать пробел, дефис, точку и апостроф"
+                        value="{{ values.get('first_name', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('first_name') else 'false' }}" aria-describedby="first_name_error">
+                    <span class="field-error" id="first_name_error">{{ errors.get('first_name', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="patronymic">Отчество <small>(необязательно)</small></label>
+                    <input id="patronymic" name="patronymic" type="text" autocomplete="additional-name"
+                        pattern="{{ name_pattern }}" data-format-error="введите имя буквами. Можно использовать пробел, дефис, точку и апостроф"
+                        value="{{ values.get('patronymic', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('patronymic') else 'false' }}" aria-describedby="patronymic_error">
+                    <span class="field-error" id="patronymic_error">{{ errors.get('patronymic', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="gender">Пол</label>
+                    <select id="gender" name="gender" required autocomplete="sex"
+                        aria-invalid="{{ 'true' if errors.get('gender') else 'false' }}" aria-describedby="gender_error">
+                        <option value="">Выберите</option>
+                        <option {% if values.get('gender') == 'Мужской' %}selected{% endif %}>Мужской</option>
+                        <option {% if values.get('gender') == 'Женский' %}selected{% endif %}>Женский</option>
+                    </select>
+                    <span class="field-error" id="gender_error">{{ errors.get('gender', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="nationality">Национальность</label>
+                    <input id="nationality" name="nationality" type="text" required
+                        value="{{ values.get('nationality', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('nationality') else 'false' }}" aria-describedby="nationality_error">
+                    <span class="field-error" id="nationality_error">{{ errors.get('nationality', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="height">Рост, см</label>
+                    <input id="height" name="height" type="number" min="0" step="any" required
+                        value="{{ values.get('height', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('height') else 'false' }}" aria-describedby="height_error">
+                    <span class="field-error" id="height_error">{{ errors.get('height', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="weight">Вес, кг</label>
+                    <input id="weight" name="weight" type="number" min="0" step="any" required
+                        value="{{ values.get('weight', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('weight') else 'false' }}" aria-describedby="weight_error">
+                    <span class="field-error" id="weight_error">{{ errors.get('weight', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="birth_date">Дата рождения</label>
+                    <input id="birth_date" name="birth_date" type="date" max="{{ birth_date_limit }}" data-min-age="{{ min_age }}" required autocomplete="bday"
+                        value="{{ values.get('birth_date', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('birth_date') else 'false' }}" aria-describedby="birth_date_hint birth_date_error">
+                    <span class="field-hint" id="birth_date_hint">Возраст от {{ min_age }} лет.</span>
+                    <span class="field-error" id="birth_date_error">{{ errors.get('birth_date', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="phone">Номер телефона</label>
+                    <input id="phone" name="phone" type="tel" required autocomplete="tel"
+                        pattern="{{ phone_pattern }}" data-format-error="укажите от 7 до 15 цифр, например +7 (900) 123-45-67"
+                        value="{{ values.get('phone', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('phone') else 'false' }}" aria-describedby="phone_hint phone_error">
+                    <span class="field-hint" id="phone_hint">От 7 до 15 цифр. Пример +7 (900) 123-45-67.</span>
+                    <span class="field-error" id="phone_error">{{ errors.get('phone', '') }}</span>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Домашний адрес</legend>
+            <div class="field-grid">
+                <div class="field">
+                    <label for="postal_code">Почтовый индекс</label>
+                    <input id="postal_code" name="postal_code" type="text" required autocomplete="postal-code"
+                        pattern="{{ postal_pattern }}" data-format-error="укажите почтовый индекс буквами и цифрами. Можно использовать пробел и дефис"
+                        value="{{ values.get('postal_code', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('postal_code') else 'false' }}" aria-describedby="postal_code_error">
+                    <span class="field-error" id="postal_code_error">{{ errors.get('postal_code', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="country">Страна</label>
+                    <input id="country" name="country" type="text" required autocomplete="country-name"
+                        value="{{ values.get('country', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('country') else 'false' }}" aria-describedby="country_error">
+                    <span class="field-error" id="country_error">{{ errors.get('country', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="region">Область</label>
+                    <input id="region" name="region" type="text" required autocomplete="address-level1"
+                        value="{{ values.get('region', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('region') else 'false' }}" aria-describedby="region_error">
+                    <span class="field-error" id="region_error">{{ errors.get('region', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="district">Район <small>(необязательно)</small></label>
+                    <input id="district" name="district" type="text"
+                        value="{{ values.get('district', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('district') else 'false' }}" aria-describedby="district_error">
+                    <span class="field-error" id="district_error">{{ errors.get('district', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="city">Город</label>
+                    <input id="city" name="city" type="text" required autocomplete="address-level2"
+                        value="{{ values.get('city', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('city') else 'false' }}" aria-describedby="city_error">
+                    <span class="field-error" id="city_error">{{ errors.get('city', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="street">Улица</label>
+                    <input id="street" name="street" type="text" required
+                        value="{{ values.get('street', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('street') else 'false' }}" aria-describedby="street_error">
+                    <span class="field-error" id="street_error">{{ errors.get('street', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="house">Дом</label>
+                    <input id="house" name="house" type="text" required
+                        value="{{ values.get('house', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('house') else 'false' }}" aria-describedby="house_error">
+                    <span class="field-error" id="house_error">{{ errors.get('house', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="apartment">Квартира <small>(необязательно)</small></label>
+                    <input id="apartment" name="apartment" type="text"
+                        value="{{ values.get('apartment', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('apartment') else 'false' }}" aria-describedby="apartment_error">
+                    <span class="field-error" id="apartment_error">{{ errors.get('apartment', '') }}</span>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Учёба</legend>
+            <div class="field-grid">
+                <div class="field">
+                    <label for="university">ВУЗ</label>
+                    <input id="university" name="university" type="text" required
+                        value="{{ values.get('university', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('university') else 'false' }}" aria-describedby="university_error">
+                    <span class="field-error" id="university_error">{{ errors.get('university', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="course">Курс</label>
+                    <input id="course" name="course" type="number" min="1" max="{{ max_course }}" step="1" required
+                        value="{{ values.get('course', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('course') else 'false' }}" aria-describedby="course_error">
+                    <span class="field-error" id="course_error">{{ errors.get('course', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="student_group">Группа</label>
+                    <input id="student_group" name="student_group" type="text" required
+                        value="{{ values.get('student_group', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('student_group') else 'false' }}" aria-describedby="student_group_error">
+                    <span class="field-error" id="student_group_error">{{ errors.get('student_group', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="average_grade">Средний балл</label>
+                    <input id="average_grade" name="average_grade" type="number" min="0" step="any" required
+                        value="{{ values.get('average_grade', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('average_grade') else 'false' }}" aria-describedby="average_grade_error">
+                    <span class="field-error" id="average_grade_error">{{ errors.get('average_grade', '') }}</span>
+                </div>
+
+                <div class="field">
+                    <label for="specialty">Специальность</label>
+                    <input id="specialty" name="specialty" type="text" required
+                        value="{{ values.get('specialty', '') }}"
+                        aria-invalid="{{ 'true' if errors.get('specialty') else 'false' }}" aria-describedby="specialty_error">
+                    <span class="field-error" id="specialty_error">{{ errors.get('specialty', '') }}</span>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <button class="primary" type="submit" name="action" value="finish">Сохранить и вернуться к списку</button>
+            <button type="submit" name="action" value="continue">Сохранить и добавить ещё</button>
+        </div>
+    </form>
+</main>
+<script src="{{ url_for('static', filename='form-validation.js') }}"></script>
+</body>
+</html>
